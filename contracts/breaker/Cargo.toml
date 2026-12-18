@@ -1,0 +1,20 @@
+[package]
+name = "sluice-breaker"
+description = "Outflow circuit breaker for Soroban protocols: rate-limits how fast tokens can leave a protocol and holds the excess for review."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+proptest = { workspace = true }

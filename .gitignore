@@ -1,0 +1,20 @@
+# Build output
+/target/
+*.wasm
+
+# Local Stellar CLI state: the demo's throwaway identities (secret keys!) and
+# contract aliases. Never commit these.
+/.sluice-cli/
+/.stellar/
+.env
+*.secret
+secrets/
+
+# Demo run output (fresh contract IDs and tx hashes from your own run)
+/deployments/last-run.json
+/deployments/last-run.log
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

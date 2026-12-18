@@ -1,0 +1,20 @@
+[package]
+name = "sluice-demo-vault"
+description = "DEMO ONLY: a tiny vault protected by the Sluice breaker, with a deliberate bug to show an exploit being contained."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+sluice-breaker = { path = "../breaker" }

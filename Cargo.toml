@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["contracts/breaker", "contracts/demo-vault"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/OWNER/sluice"
+rust-version = "1.91"
+
+[workspace.dependencies]
+# Soroban Rust SDK version named by the hackathon's Resources tab (Protocol 30 "Bell").
+soroban-sdk = "=30.0.0"
+proptest = "1"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true

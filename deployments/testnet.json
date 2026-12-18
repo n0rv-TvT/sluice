@@ -1,0 +1,26 @@
+{
+  "network": "testnet",
+  "date": "2026-12-18T12:47:42Z",
+  "breaker": "CAD22TTV4CIGHCLRPFA5N3UBIRZLDVI3QOOF6PQFW4LWL53EMGFAVISV",
+  "vault": "CDPOHMKML6ZZM57OVXCSWFHNZUZO2ZZTX5UJGDUWQDE2GJFAPCKDAFOS",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "attacker_gain_stroops": 400000000,
+  "transactions": [
+    {"step": "deploy breaker", "hash": "c88307372c25a245335a664d675eae873b505a4bd21e882c18ce9e063fe9ac91"},
+    {"step": "deploy vault", "hash": "1a452a9dc3333fb0ef485ffc33871fdde08c13787cf45b3703d734417672d1f5"},
+    {"step": "protect vault", "hash": "0df7ae411d5f292c1e50e2aa8ad4f8479ea3f17827c4bd9f45d80a8609c1d936"},
+    {"step": "set limit", "hash": "5ad8dc268837f5be0742163d6f9e6c84198142bce7f334c202b14ec13dbc494c"},
+    {"step": "alice deposits", "hash": "8712fd423e43ec716cab383476f0620c73b940f0293b3bfcfcd204c6d9b1477b"},
+    {"step": "bob deposits", "hash": "8bcb866686f5e7b6ba46579a6679de37d75799321f86af33a28c9cc8f4389b53"},
+    {"step": "alice withdraws 100", "hash": "bc38ffd4da36920b1f41dc5d868897e5495d97fac517009c5899fd82e388e64d"},
+    {"step": "attacker rescue 40", "hash": "9ee4a44e063e41e261a5e6c9c17117d14cce288fedbcccfa5226764409d74479"},
+    {"step": "attacker rescue 500", "hash": "f2b69a78b16a3c01786c363580db39ecce841e742fa63cf738bf620847ddc17f"},
+    {"step": "attacker rescue 860", "hash": "97e5384151d8fdf0b3143fd6a365cb489f1d6dbe5e4bb51bc579a78beacda879"},
+    {"step": "guardian freezes A", "hash": "cb9482147b74c1d8a69282c94e3bb12c86c66110df66103146df34fdac03a89e"},
+    {"step": "guardian freezes B", "hash": "595c4a5f711446c86dc3cf69ade639cbc13ff5af21f42b132cbb466abc1d3050"},
+    {"step": "admin refunds A", "hash": "93cbd2de73d1bfdbc89d6f6fe2cce07e5ff4543a3ba4bce829af0e21cf84c8ec"},
+    {"step": "admin refunds B", "hash": "26ff16203eb9ceeb54862805d7daaaf5a4784db78ae4699ecaa20d5e798ea74b"},
+    {"step": "bob withdraws 50", "hash": "d1535f7c5e0a41974a6ca22ca2fcf08fcc7882c88075eb44d20482eedcf6a1fb"},
+    {"step": "alice pays out bob's claim", "hash": "e210c5e2dc82c015015926492037309487a8a20cdaa847a70832ce92c08fb0cb"}
+  ]
+}
