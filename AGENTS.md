@@ -14,6 +14,7 @@ anything over the limit in escrow for review.
 | `contracts/breaker/`     | The Sluice breaker contract (the product)                  |
 | `contracts/demo-vault/`  | DEMO ONLY: a tiny vault with a deliberate bug (`rescue`)   |
 | `scripts/demo.sh`        | One-command testnet demo: build, deploy, replay an exploit |
+| `dashboard/`             | Live monitor page: plain HTML/CSS/JS, no build step        |
 | `deployments/`           | Recorded testnet deployment (`testnet.json`)               |
 
 ## Commands
@@ -24,6 +25,8 @@ cargo test -p sluice-breaker                 # breaker only
 stellar contract build --out-dir target/wasm # wasm for both contracts
 ./scripts/demo.sh                            # testnet demo (builds first)
 ./scripts/demo.sh --no-build                 # reuse target/wasm
+./scripts/demo.sh --watch                    # pause after deploy to open the dashboard
+python3 -m http.server -d dashboard 8000     # serve the dashboard (or open the file)
 ```
 
 Versions: Rust stable with the `wasm32v1-none` target (pinned in
@@ -62,5 +65,13 @@ Versions: Rust stable with the `wasm32v1-none` target (pinned in
 - OpenZeppelin Stellar Contracts v0.8 depends on soroban-sdk 28, so it cannot
   be mixed into this SDK 30 workspace; roles are implemented in
   `contract.rs` / `storage.rs` instead.
+- The dashboard is deliberately dependency-free: no npm, no bundler. It
+  loads `@stellar/stellar-sdk` from jsDelivr with an SRI hash; if you bump
+  the version, recompute the hash
+  (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`). Keep
+  it a classic script (not an ES module) so it still works from `file://`.
+  Build DOM with `textContent`, never `innerHTML`: event data comes from chain.
+- The SVG geometry in `dashboard/index.html` and the constants at the top of
+  `dashboard/app.js` (`VESSEL_HEIGHT`, `GAUGE`, `GATE_TRAVEL`) must match.
 - On Windows, build inside WSL. Keep files LF (`.gitattributes` enforces it);
   a CRLF `demo.sh` fails with `bash\r: No such file or directory`.

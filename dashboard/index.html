@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sluice breaker monitor (Stellar testnet)</title>
+    <meta
+      name="description"
+      content="Live view of a Sluice outflow circuit breaker on Stellar testnet."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.4.0/dist/stellar-sdk.min.js"
+      integrity="sha384-XFLlFedMV0w1RG+x1e/VrR49BGtuDQzvn5/guUY+sDYOP/+yiKIVgBn8OuTH/eye"
+      crossorigin="anonymous"
+      defer
+    ></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="masthead">
+        <div class="brand">
+          <h1>Sluice</h1>
+          <p>Breaker monitor on Stellar testnet</p>
+        </div>
+        <p class="sync" id="sync">Connecting to testnet</p>
+      </header>
+
+      <p class="watching" id="watching">Reading the contract addresses.</p>
+
+      <details class="other" id="other">
+        <summary>Watch another breaker</summary>
+        <form class="other-form" id="other-form" novalidate>
+          <label>
+            Breaker contract
+            <input name="breaker" autocomplete="off" spellcheck="false" required />
+          </label>
+          <label>
+            Protected contract
+            <input name="vault" autocomplete="off" spellcheck="false" required />
+          </label>
+          <label>
+            Token contract
+            <input name="token" autocomplete="off" spellcheck="false" required />
+          </label>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <button type="submit">Watch this breaker</button>
+        </form>
+      </details>
+
+      <main>
+        <section class="state" id="state" aria-live="polite">
+          <h2 class="state-word" id="state-word">Connecting</h2>
+          <p class="state-line" id="state-line">Reading the breaker from Stellar testnet.</p>
+          <p class="limit-line" id="limit-line"></p>
+        </section>
+
+        <figure class="mimic">
+          <svg
+            id="mimic"
+            viewBox="0 0 960 420"
+            role="img"
+            aria-labelledby="mimic-title mimic-desc"
+          >
+            <title id="mimic-title">Where the vault's money is going</title>
+            <desc id="mimic-desc">Waiting for data from testnet.</desc>
+            <defs>
+              <clipPath id="clip-vault"><rect x="33" y="90" width="254" height="217" /></clipPath>
+              <clipPath id="clip-escrow"><rect x="383" y="90" width="194" height="217" /></clipPath>
+              <clipPath id="clip-gauge"><rect x="861" y="91" width="58" height="218" /></clipPath>
+            </defs>
+
+            <g class="m-label">
+              <text class="m-name" x="30" y="34">Vault</text>
+              <text class="m-value" id="vault-value" x="30" y="74"></text>
+              <text class="m-name" id="escrow-name" x="380" y="34">Held in escrow</text>
+              <text class="m-value" id="escrow-value" x="380" y="74"></text>
+              <text class="m-name" x="920" y="34" text-anchor="end">Sent this window</text>
+              <text class="m-value" id="sent-value" x="920" y="74" text-anchor="end"></text>
+            </g>
+
+            <!-- Pipes: walls first, then the insides drawn over them so joints have no seams. -->
+            <g class="pipe-wall">
+              <rect x="152" y="310" width="16" height="58" />
+              <rect x="152" y="360" width="746" height="16" />
+              <rect x="472" y="310" width="16" height="58" />
+              <rect x="882" y="310" width="16" height="58" />
+            </g>
+            <g class="pipe-fill">
+              <rect x="152" y="307" width="16" height="61" />
+              <rect x="152" y="360" width="548" height="16" />
+            </g>
+            <rect class="pipe-fill" id="escrow-pipe" x="472" y="307" width="16" height="61" />
+            <g class="pipe-fill" id="out-pipe">
+              <rect x="700" y="360" width="198" height="16" />
+              <rect x="882" y="307" width="16" height="61" />
+            </g>
+
+            <g clip-path="url(#clip-vault)">
+              <g class="water" id="vault-water" style="transform: translateY(217px)">
+                <rect x="33" y="90" width="254" height="217" />
+                <line class="surface" x1="33" x2="287" y1="91" y2="91" />
+              </g>
+            </g>
+            <path class="vessel" d="M30 90V310H290V90" />
+
+            <g clip-path="url(#clip-escrow)">
+              <g class="water" id="escrow-water" style="transform: translateY(217px)">
+                <rect x="383" y="90" width="194" height="217" />
+                <line class="surface" x1="383" x2="577" y1="91" y2="91" />
+              </g>
+            </g>
+            <path class="vessel" d="M380 90V310H580V90" />
+
+            <g class="gate">
+              <rect class="gate-frame" x="680" y="300" width="6" height="98" />
+              <rect class="gate-frame" x="714" y="300" width="6" height="98" />
+              <rect class="gate-frame" x="672" y="294" width="56" height="6" />
+              <g class="gate-leaf" id="gate-leaf">
+                <rect x="698" y="262" width="4" height="40" />
+                <rect x="686" y="302" width="28" height="52" />
+              </g>
+              <text class="m-gate m-label" id="gate-label" x="700" y="412" text-anchor="middle"></text>
+            </g>
+
+            <g class="gauge">
+              <rect class="gauge-board" x="860" y="90" width="60" height="220" />
+              <g id="gauge-marks"></g>
+              <g clip-path="url(#clip-gauge)">
+                <rect
+                  class="gauge-water"
+                  id="gauge-water"
+                  x="861"
+                  y="90"
+                  width="58"
+                  height="220"
+                  style="transform: translateY(220px)"
+                />
+              </g>
+              <g class="limit" id="limit" style="transform: translateY(310px)" hidden>
+                <line x1="848" x2="930" y1="0" y2="0" />
+                <text class="m-label" id="limit-label" x="842" y="5" text-anchor="end"></text>
+              </g>
+            </g>
+          </svg>
+          <dl class="readout">
+            <div><dt>Vault</dt><dd id="r-vault"></dd></div>
+            <div><dt>Gate</dt><dd id="r-gate"></dd></div>
+            <div><dt id="r-escrow-name">Held in escrow</dt><dd id="r-escrow"></dd></div>
+            <div><dt id="r-sent-name">Sent this window</dt><dd id="r-sent"></dd></div>
+          </dl>
+        </figure>
+
+        <div class="lower">
+          <section class="claims" aria-labelledby="claims-title">
+            <h2 id="claims-title">Claims</h2>
+            <p class="section-note">
+              Outflows the gate held back. The guardian can freeze one; otherwise anyone can pay
+              it to its recipient once its hold period ends.
+            </p>
+            <div class="table-wrap">
+              <table id="claims-table" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col">Claim</th>
+                    <th scope="col">Recipient</th>
+                    <th scope="col" class="num">Amount</th>
+                    <th scope="col">State</th>
+                    <th scope="col">Payout</th>
+                  </tr>
+                </thead>
+                <tbody id="claims-body"></tbody>
+              </table>
+            </div>
+            <p class="empty" id="claims-empty">
+              Nothing held. An outflow over the limit shows up here.
+            </p>
+          </section>
+
+          <section class="log" aria-labelledby="log-title">
+            <h2 id="log-title">Breaker log</h2>
+            <p class="section-note">Newest first. Each time opens its transaction.</p>
+            <ol class="log-list" id="log"></ol>
+            <p class="empty" id="log-empty">Reading events.</p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <p>
+          Read-only. This page simulates view calls and reads events through the public testnet
+          RPC at soroban-testnet.stellar.org; it never signs or sends a transaction.
+          <a href="../README.md#how-to-run">How to run the demo</a>.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

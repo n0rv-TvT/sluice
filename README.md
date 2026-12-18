@@ -133,6 +133,28 @@ cargo test              # 67 tests, about a minute on first build
 Optional: `SLUICE_HOLD_SECONDS=120 ./scripts/demo.sh` changes the hold period
 (default 60 s). `./scripts/demo.sh --no-build` reuses `target/wasm/`.
 
+### Watch it live
+
+`dashboard/index.html` is a live view of a breaker, drawn as a waterworks
+control panel. The vault is a reservoir and the breaker is a sluice gate. Held
+outflows collect in an escrow basin, and a gauge staff shows what was sent this
+window against the limit. Below that are the claims, with their countdowns, and
+a plain-language log of every breaker event, linked to its transaction.
+
+Right after deploying, the demo prints a `file://` link to the dashboard for
+its own contracts. Open it in any browser and watch the gate drop when the
+attacker strikes. `./scripts/demo.sh --watch` waits for you to press Enter
+before the exploit starts. Opened without a link, the dashboard shows the
+recorded run below.
+
+It needs no install or build. It loads the
+[Stellar JS SDK](https://github.com/stellar/js-stellar-sdk) 17.4.0 from
+jsDelivr, pinned with a subresource-integrity hash, and reads testnet through
+the public RPC. It only simulates view calls and never signs anything. If
+your browser blocks pages opened from disk, serve the folder instead:
+`python3 -m http.server -d dashboard 8000`, then open
+`http://localhost:8000/?breaker=…&vault=…&token=…`.
+
 The demo creates throwaway testnet accounts funded by friendbot. Their keys
 are stored in `.sluice-cli/` (gitignored), and are replaced on every run.
 
@@ -248,8 +270,13 @@ Read this before using Sluice for anything real.
   (`rescue`). It is not a real protocol and must not be reused.
 - **The guardian is a plain key** in the demo. In production it would be a
   monitoring bot or a security team's multisig. No monitoring bot is included.
-- **No web UI.** The demo is a CLI script; the `status` view and the events
-  are what a dashboard would read.
+- **The dashboard is a read-only monitor.** It does not alert anyone, and
+  the guardian and admin act through the CLI. A production deployment would
+  pair it with a bot that watches the same events and freezes suspicious
+  claims within the hold period.
+- **The dashboard reads events from the testnet RPC**, which keeps about 7
+  days of history. After that, the log and the claims table of an old run are
+  empty while the gate and balances still show.
 - **Not integrated with a live protocol** such as Blend; integrating one needs
   that protocol's team.
 
@@ -271,6 +298,7 @@ Read this before using Sluice for anything real.
 contracts/breaker/      the Sluice contract (lib.rs explains the design)
 contracts/demo-vault/   demo-only vault with a planted bug
 scripts/demo.sh         one-command testnet demo
+dashboard/              live monitor page (plain HTML, CSS and JS; no build)
 deployments/            recorded testnet deployment
 AGENTS.md               guide for AI agents and contributors
 ```

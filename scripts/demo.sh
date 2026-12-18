@@ -5,7 +5,10 @@
 # out an exploit: the attacker gets one small slice, the rest is held, frozen
 # and sent back, and an honest user still gets paid.
 #
-# Usage:   ./scripts/demo.sh [--no-build]
+# Usage:   ./scripts/demo.sh [--no-build] [--watch]
+#            --no-build  reuse the wasm in target/wasm
+#            --watch     wait after deploying, so you can open the live
+#                        dashboard (dashboard/index.html) before the exploit
 # Needs:   stellar CLI 30.x; Rust with the wasm32v1-none target (unless --no-build)
 # Network: testnet only. Throwaway keys are created in ./.sluice-cli (gitignored)
 #          and funded by friendbot. Takes about 3 to 4 minutes.
@@ -22,10 +25,12 @@ EXPLORER="https://stellar.expert/explorer/testnet"
 STROOPS=10000000 # 1 XLM
 
 BUILD=1
+WATCH=0
 for arg in "$@"; do
   case "$arg" in
     --no-build) BUILD=0 ;;
-    -h | --help) sed -n '2,12p' "$0"; exit 0 ;;
+    --watch) WATCH=1 ;;
+    -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -182,6 +187,17 @@ deploy vault sluice_demo_vault -- --token "$XLM" --breaker "$BREAKER"
 VAULT="$DEPLOYED"
 ok "vault    $VAULT"
 
+# The live dashboard for this run, as a file:// link (Windows path under WSL).
+DASH_FILE="$ROOT/dashboard/index.html"
+command -v wslpath >/dev/null 2>&1 && DASH_FILE="$(wslpath -m "$DASH_FILE")"
+[[ "$DASH_FILE" == /* ]] || DASH_FILE="/$DASH_FILE"
+DASHBOARD="file://$DASH_FILE?breaker=$BREAKER&vault=$VAULT&token=$XLM"
+say "Watch it live in a browser:"
+say "$DASHBOARD"
+if [ "$WATCH" -eq 1 ]; then
+  read -r -p "   Press Enter when the dashboard is open... " _
+fi
+
 section "Admin protects the vault: 10 % of liquidity per hour, floor 50 XLM, hold ${HOLD}s, cooldown 1 h"
 send "protect vault" sluice-admin "$BREAKER" -- set_protected --protocol "$VAULT" --enabled true
 LIMIT="{\"max_bps\":1000,\"min_allowance\":\"$(xlm 50)\",\"window\":3600,\"hold_period\":$HOLD,\"cooldown\":3600}"
@@ -250,6 +266,7 @@ say "breaker  $BREAKER"
 say "vault    $VAULT"
 say "token    $XLM (native XLM)"
 say "${DIM}$EXPLORER/contract/$BREAKER${RST}"
+say "Dashboard: $DASHBOARD"
 
 mkdir -p "$(dirname "$OUT_JSON")"
 {
