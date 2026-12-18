@@ -60,11 +60,11 @@ take everything. The attacker tries to take 1 400 XLM and gets **40 XLM**
    held by the breaker as claim #1
    Step 3: take the remaining 860 XLM
    held by the breaker as claim #2
-   breaker: TRIPPED until 13:45:20Z | allowance 50.00 XLM | sent this window 140.00 XLM | in escrow 1360.00 XLM
+   breaker: TRIPPED until 14:07:20Z | allowance 50.00 XLM | sent this window 140.00 XLM | in escrow 1360.00 XLM
    vault balance: 0.00 XLM
 
 == 8. The guardian (on-call key) freezes the attacker's claims
-   events: ClaimFrozen
+   events: claim_frozen
 
 == 9. What the guardian and the attacker cannot do
    The guardian tries to move the frozen funds itself:
@@ -88,24 +88,24 @@ take everything. The attacker tries to take 1 400 XLM and gets **40 XLM**
 
 ### Deployed contracts and transactions
 
-Recorded run, 2026-12-18 (full list with all 16 hashes: [`deployments/testnet.json`](deployments/testnet.json)):
+Recorded run, 2026-12-18 13:06Z (full list with all 16 hashes: [`deployments/testnet.json`](deployments/testnet.json)):
 
 | What | ID / transaction |
 | --- | --- |
-| Breaker contract | [`CAD22TTV4CIGHCLRPFA5N3UBIRZLDVI3QOOF6PQFW4LWL53EMGFAVISV`](https://stellar.expert/explorer/testnet/contract/CAD22TTV4CIGHCLRPFA5N3UBIRZLDVI3QOOF6PQFW4LWL53EMGFAVISV) |
-| Demo vault contract | [`CDPOHMKML6ZZM57OVXCSWFHNZUZO2ZZTX5UJGDUWQDE2GJFAPCKDAFOS`](https://stellar.expert/explorer/testnet/contract/CDPOHMKML6ZZM57OVXCSWFHNZUZO2ZZTX5UJGDUWQDE2GJFAPCKDAFOS) |
+| Breaker contract | [`CDCNV46BUISS2YKX2EXB5AC4SOC36Z77QNQSTWI2O24FGPRXWEKTKX7G`](https://stellar.expert/explorer/testnet/contract/CDCNV46BUISS2YKX2EXB5AC4SOC36Z77QNQSTWI2O24FGPRXWEKTKX7G) |
+| Demo vault contract | [`CBAODZNRZUM3YOJQOI6MOV4TL7XTUHQKPMEXA7Z3KAMU4JKMYNLK36F2`](https://stellar.expert/explorer/testnet/contract/CBAODZNRZUM3YOJQOI6MOV4TL7XTUHQKPMEXA7Z3KAMU4JKMYNLK36F2) |
 | Token (native XLM contract) | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
-| Admin sets the limit | [`5ad8dc2688…`](https://stellar.expert/explorer/testnet/tx/5ad8dc268837f5be0742163d6f9e6c84198142bce7f334c202b14ec13dbc494c) |
-| Alice withdraws 100 XLM, paid at once | [`bc38ffd4da…`](https://stellar.expert/explorer/testnet/tx/bc38ffd4da36920b1f41dc5d868897e5495d97fac517009c5899fd82e388e64d) |
-| Attacker takes 40 XLM, paid (inside the allowance) | [`9ee4a44e06…`](https://stellar.expert/explorer/testnet/tx/9ee4a44e063e41e261a5e6c9c17117d14cce288fedbcccfa5226764409d74479) |
-| Attacker tries 500 XLM: held, breaker trips | [`f2b69a78b1…`](https://stellar.expert/explorer/testnet/tx/f2b69a78b16a3c01786c363580db39ecce841e742fa63cf738bf620847ddc17f) |
-| Attacker tries 860 XLM: held | [`97e5384151…`](https://stellar.expert/explorer/testnet/tx/97e5384151d8fdf0b3143fd6a365cb489f1d6dbe5e4bb51bc579a78beacda879) |
-| Guardian freezes claim #1 | [`cb9482147b…`](https://stellar.expert/explorer/testnet/tx/cb9482147b74c1d8a69282c94e3bb12c86c66110df66103146df34fdac03a89e) |
-| Admin refunds claim #1 to the vault | [`93cbd2de73…`](https://stellar.expert/explorer/testnet/tx/93cbd2de73d1bfdbc89d6f6fe2cce07e5ff4543a3ba4bce829af0e21cf84c8ec) |
-| Bob withdraws 50 XLM while tripped: held | [`d1535f7c5e…`](https://stellar.expert/explorer/testnet/tx/d1535f7c5e0a41974a6ca22ca2fcf08fcc7882c88075eb44d20482eedcf6a1fb) |
-| Anyone pays out Bob's claim after the hold period | [`e210c5e2dc…`](https://stellar.expert/explorer/testnet/tx/e210c5e2dc82c015015926492037309487a8a20cdaa847a70832ce92c08fb0cb) |
+| Admin sets the limit | [`de71a903e5…`](https://stellar.expert/explorer/testnet/tx/de71a903e513fd16b27e0750f756eed85aee72f599117ce78e284cc65c89a427) |
+| Alice withdraws 100 XLM, paid at once | [`51e6f45f71…`](https://stellar.expert/explorer/testnet/tx/51e6f45f71c6d1362b705c3f2b4e0569ff0557bdecba277df4e4517176e31507) |
+| Attacker takes 40 XLM, paid (inside the allowance) | [`0c6321d6e8…`](https://stellar.expert/explorer/testnet/tx/0c6321d6e842217bfbcc1d6160cbb40fcf0bfb2ed84ebf125d14f291e0518f16) |
+| Attacker tries 500 XLM: held, breaker trips | [`e9df2fb90a…`](https://stellar.expert/explorer/testnet/tx/e9df2fb90ae8f1f37ad687a0282797250e97642f610f93259fec398cf6424d8b) |
+| Attacker tries 860 XLM: held | [`37194f0726…`](https://stellar.expert/explorer/testnet/tx/37194f07262a062ab436c6c40c44eeb636f90d787cf451064cb9ff004feca327) |
+| Guardian freezes claim #1 | [`1eae8da02f…`](https://stellar.expert/explorer/testnet/tx/1eae8da02fd06837fc8b34f3a42316c968a3d72ee1afe45d5c2c725996ede912) |
+| Admin refunds claim #1 to the vault | [`5752f9271b…`](https://stellar.expert/explorer/testnet/tx/5752f9271b0f715fcb22b113219f0e21cb5112ee0b9876464a9ee0a20e2ef317) |
+| Bob withdraws 50 XLM while tripped: held | [`24f47bd572…`](https://stellar.expert/explorer/testnet/tx/24f47bd57255b1298eda4b19ab0c4fc05a1dcfc36c4ad0e6d1e686eeb9861352) |
+| Anyone pays out Bob's claim after the hold period | [`d27486a103…`](https://stellar.expert/explorer/testnet/tx/d27486a1034f03f3fef666591e593be29bb3b364c2abb54310c10ba038da3967) |
 
-The attacker's loot account `GCGBXHFTPYMZE6BQPMCGQSZJV4DBAWITLSWXMJ2TJNXIDKUF7PDGCFA7`
+The attacker's loot account `GBIXOEIGRXD2RXNHBMY5R5N662US2GUQZJQM3TA5HU4QYX6X6NND7QBR`
 ended with 10 040 XLM: 10 000 from friendbot plus the 40 it got out.
 If testnet has been reset since, these IDs are gone; run the demo to get
 fresh ones.
