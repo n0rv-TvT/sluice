@@ -125,7 +125,7 @@ Prerequisites:
   friendbot. No accounts, keys or environment variables are needed.
 
 ```bash
-git clone https://github.com/OWNER/sluice && cd sluice
+git clone https://github.com/n0rv-TvT/sluice && cd sluice
 cargo test              # 67 tests, about a minute on first build
 ./scripts/demo.sh       # the one command: build, deploy to testnet, replay the exploit (3 to 4 min)
 ```
