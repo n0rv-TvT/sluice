@@ -1,0 +1,19 @@
+[package]
+name = "sluice-demo-market"
+description = "DEMO ONLY: a thin constant-product market whose spot price one trade can move, for the YieldBlox replay."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

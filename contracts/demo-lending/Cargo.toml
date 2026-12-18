@@ -1,0 +1,21 @@
+[package]
+name = "sluice-demo-lending"
+description = "DEMO ONLY: a minimal lending pool with a naive spot-price oracle, for replaying the YieldBlox drain with and without Sluice."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+sluice-breaker = { path = "../breaker" }
+sluice-demo-market = { path = "../demo-market" }

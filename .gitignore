@@ -13,6 +13,7 @@ secrets/
 # Demo run output (fresh contract IDs and tx hashes from your own run)
 /deployments/last-run.json
 /deployments/last-run.log
+/deployments/last-replay.json
 
 # Editors / OS
 .DS_Store

@@ -14,6 +14,10 @@ It works whatever the bug is: a missing access check, a logic error or a
 manipulated oracle. It needs no oracle, no off-chain monitor and no prediction
 of how the protocol will be attacked.
 
+**Replayed on testnet:** the oracle trick that drained about $10M from a Blend
+pool in February 2026 takes 100 % of an unprotected pool and 10 % of the same
+pool behind Sluice ([the replay](#replay-the-yieldblox-oracle-drain)).
+
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit)
 on Protocol 30 with soroban-sdk 30.0.0 and Stellar CLI 30.0.1. Everything here
 was written during the hackathon (December 2026).
@@ -25,6 +29,8 @@ through a manipulated oracle price
 ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain),
 [Halborn](https://www.halborn.com/blog/post/explained-the-yieldblox-hack-february-2026)).
 Like most DeFi exploits, it took minutes; no team can react that fast.
+[The replay](#replay-the-yieldblox-oracle-drain) rebuilds that drain on
+testnet, with and without Sluice.
 Oracle guards stop that one bug class. A rate limit on outflows caps the
 damage of every bug class, including the ones nobody has thought of yet. On
 Ethereum this idea is known as ERC-7265. Sluice brings it to Soroban, with a
@@ -114,6 +120,89 @@ Every demo run deploys its own fresh contracts and writes their IDs and
 transaction hashes to `deployments/last-run.json`, so you can verify your own
 run on [stellar.expert](https://stellar.expert/explorer/testnet).
 
+## Replay: the YieldBlox oracle drain
+
+The YieldBlox pool valued its collateral at the latest price of a market that
+barely traded
+([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)).
+The attacker traded in that market to push the price up, posted the
+now-"valuable" collateral and borrowed what the pool held.
+
+`./scripts/replay.sh` rebuilds this in miniature on testnet. A THIN/XLM market
+holds 10 THIN and 10 XLM. Two identical lending pools hold 4 000 XLM each and
+price THIN at the market's latest price. Pool A pays borrowers directly, as
+the drained pool did. Pool B pays through Sluice with the demo's limit (10 % an
+hour). The attacker posts 60 THIN in each pool, then spends 90 XLM on one buy
+(excerpt of a real run, links and some lines cut):
+
+```
+== 9. The attacker pumps THIN with one 90 XLM buy
+   price: 100.00 XLM per THIN
+   Both pools read this price as is: no median, no time average, no volume check.
+   The same 60 THIN now lets the attacker borrow 4500.00 XLM from each pool.
+
+== 10. Attack on pool A (no breaker): borrow all 4000 XLM
+   paid at once
+   pool A (no breaker) holds 0.00 XLM
+   The lender tries to get their money back from pool A:
+   rejected: InsufficientLiquidity (contract error #4)
+
+== 11. Attack on pool B (Sluice): same borrow, done the smart way
+   The breaker's limit is public, so the attacker first borrows exactly the allowance:
+   events: transfer, transfer, outflow_sent
+   paid at once
+   Then the remaining 3600.00 XLM:
+   events: transfer, tripped, outflow_held
+   held by the breaker as claim #1
+   breaker: TRIPPED until 14:29:00Z | allowance 50.00 XLM | sent this window 400.00 XLM | in escrow 3600.00 XLM
+
+== 12. The guardian freezes the held loan; the admin sends it back to pool B
+   The attacker tries to collect it:
+   rejected: ClaimFrozen (contract error #10)
+   pool B balance: 3600.00 XLM
+
+== 13. Result
+                             pool A (no breaker)        pool B (Sluice)
+   supplied by lenders               4000.00 XLM            4000.00 XLM
+   taken by the attacker             4000.00 XLM             400.00 XLM
+   still in the pool                    0.00 XLM            3600.00 XLM
+   lenders lost                            100 %                   10 %
+```
+
+Splitting the borrow across many accounts does not help the attacker: the
+limit counts everything that leaves the pool, whoever receives it.
+
+Recorded replay, 2026-12-18 13:29Z (all 20 hashes:
+[`deployments/replay-testnet.json`](deployments/replay-testnet.json)):
+
+| What | ID / transaction |
+| --- | --- |
+| Breaker contract | [`CD2PR7AITHJA4TMX3YUITJQ4O6H7Z2W4XV5U73WXINQZO7KGOYBZXBZL`](https://stellar.expert/explorer/testnet/contract/CD2PR7AITHJA4TMX3YUITJQ4O6H7Z2W4XV5U73WXINQZO7KGOYBZXBZL) |
+| THIN/XLM market | [`CD2BRBMFVD6H4L4AG7F2VJJU4OIYCCRQH652YS7GDHXEX7ZPU2IMMPSQ`](https://stellar.expert/explorer/testnet/contract/CD2BRBMFVD6H4L4AG7F2VJJU4OIYCCRQH652YS7GDHXEX7ZPU2IMMPSQ) |
+| Pool A, no breaker | [`CCUHNUX4I76Y7OLFX64HPZY36PCJEHMIED2JJNQKZD2BHUOIPWWDVMAS`](https://stellar.expert/explorer/testnet/contract/CCUHNUX4I76Y7OLFX64HPZY36PCJEHMIED2JJNQKZD2BHUOIPWWDVMAS) |
+| Pool B, behind Sluice | [`CA3AMNCQQMBDNCVEFTOQ2BCMNP54NDDLCWZYORUHKPIUFUN6EV7PNSMI`](https://stellar.expert/explorer/testnet/contract/CA3AMNCQQMBDNCVEFTOQ2BCMNP54NDDLCWZYORUHKPIUFUN6EV7PNSMI) |
+| THIN token (classic asset contract) | `CBDEGAEGXCXY7BKJM3QGTKKVWP3LV3GCK5XDH67IMQ5EDNZQXQUCPSMX` |
+| Attacker pumps THIN with 90 XLM | [`62ad5e1c4c…`](https://stellar.expert/explorer/testnet/tx/62ad5e1c4c00e7d24c9fcad65b2b8f90eb86077e6c276a3a182ad435f53d8720) |
+| Attacker borrows all 4 000 XLM of pool A: paid | [`d8f7364ae8…`](https://stellar.expert/explorer/testnet/tx/d8f7364ae8f2d350785a4903a02b9ac641ee73ca7d0efc13715d0ef19626ce5e) |
+| Attacker borrows 400 XLM from pool B: paid (the allowance) | [`171ed8f13c…`](https://stellar.expert/explorer/testnet/tx/171ed8f13c2c03da74b755dcbc7dc533b3134abf676a00fd6f803a813c72462d) |
+| Attacker borrows 3 600 XLM from pool B: held, breaker trips | [`ff1b66c064…`](https://stellar.expert/explorer/testnet/tx/ff1b66c064365448fd64a5cd4ddcdf03bf9ebdc84e40585237fca4b2877b9f39) |
+| Guardian freezes the held loan | [`a5d028ac61…`](https://stellar.expert/explorer/testnet/tx/a5d028ac61488fc05b8082be986b76d3ecac7afb32495b6b0a85c91036fa2ad1) |
+| Admin returns 3 600 XLM to pool B | [`4cc6208022…`](https://stellar.expert/explorer/testnet/tx/4cc6208022fa17b8d60ef15aa58f577d1a56bf2ca938b061610dacae2bd91e6f) |
+
+What this shows, and what it does not:
+
+- **The pool is a stand-in, not Blend.** `contracts/demo-lending` keeps only
+  what the replay needs: supply, collateral, borrow at a loan-to-value limit.
+  It has no interest, repayment or liquidation. It reproduces the one decision
+  that failed: valuing collateral at the latest trade of a market with almost
+  no volume.
+- **The right fix for that bug is a better oracle**: a median or time-weighted
+  price with volume checks. Sluice is the layer that limits the damage when a
+  bug like this ships anyway, and it does not need to know which bug it is.
+- **At YieldBlox's scale**, the same 10 %-an-hour limit on each borrowed asset
+  would have let about a tenth of the pool's liquidity out in the first hour
+  and held the rest, giving the team the hold period to freeze it.
+
 ## How to run
 
 Prerequisites:
@@ -126,12 +215,14 @@ Prerequisites:
 
 ```bash
 git clone https://github.com/n0rv-TvT/sluice && cd sluice
-cargo test              # 67 tests, about a minute on first build
-./scripts/demo.sh       # the one command: build, deploy to testnet, replay the exploit (3 to 4 min)
+cargo test              # 82 tests, about a minute on first build
+./scripts/demo.sh       # the one command: build, deploy to testnet, play out the exploit (3 to 4 min)
+./scripts/replay.sh     # the YieldBlox oracle drain, with and without Sluice (about 3 min)
 ```
 
 Optional: `SLUICE_HOLD_SECONDS=120 ./scripts/demo.sh` changes the hold period
-(default 60 s). `./scripts/demo.sh --no-build` reuses `target/wasm/`.
+(default 60 s). `--no-build` reuses `target/wasm/`. Both scripts take the same
+options.
 
 ### Watch it live
 
@@ -144,8 +235,9 @@ a plain-language log of every breaker event, linked to its transaction.
 Right after deploying, the demo prints a `file://` link to the dashboard for
 its own contracts. Open it in any browser and watch the gate drop when the
 attacker strikes. `./scripts/demo.sh --watch` waits for you to press Enter
-before the exploit starts. Opened without a link, the dashboard shows the
-recorded run below.
+before the exploit starts. The replay prints the same kind of link for pool B
+(with `&name=pool`, so the page calls it a pool). Opened without a link, the
+dashboard shows the recorded demo run.
 
 It needs no install or build. It loads the
 [Stellar JS SDK](https://github.com/stellar/js-stellar-sdk) 17.4.0 from
@@ -155,7 +247,7 @@ your browser blocks pages opened from disk, serve the folder instead:
 `python3 -m http.server -d dashboard 8000`, then open
 `http://localhost:8000/?breaker=…&vault=…&token=…`.
 
-The demo creates throwaway testnet accounts funded by friendbot. Their keys
+The scripts create throwaway testnet accounts funded by friendbot. Their keys
 are stored in `.sluice-cli/` (gitignored), and are replaced on every run.
 
 ## How it works
@@ -268,6 +360,9 @@ Read this before using Sluice for anything real.
 
 - **The demo vault is a test fixture** with a deliberately planted bug
   (`rescue`). It is not a real protocol and must not be reused.
+- **The replay's pool and market are fixtures too.** The pool has no interest,
+  repayment or liquidation, and a loan the breaker refunds stays on the
+  attacker's books as debt. THIN is a test asset issued by a throwaway key.
 - **The guardian is a plain key** in the demo. In production it would be a
   monitoring bot or a security team's multisig. No monitoring bot is included.
 - **The dashboard is a read-only monitor.** It does not alert anyone, and
@@ -282,7 +377,7 @@ Read this before using Sluice for anything real.
 
 ## Tests
 
-`cargo test` runs 67 tests:
+`cargo test` runs 82 tests:
 
 - `contracts/breaker/src/test/`: settle and check paths, rolling-window edges,
   floor allowance, fail-closed cases, authorization of every role (including
@@ -291,15 +386,24 @@ Read this before using Sluice for anything real.
   the breaker's balance, and no tokens are created or lost.
 - `contracts/demo-vault/src/test.rs`: the full exploit scenario end to end
   against the real breaker contract, plus authorization checks.
+- `contracts/demo-lending/src/test.rs`: the YieldBlox replay. The same oracle
+  attack drains the pool without a breaker and loses 10 % behind one; honest
+  borrowers and lenders are still paid at once.
+- `contracts/demo-market/src/test.rs`: the thin market's pricing, slippage
+  guard and one-time seeding.
 
 ## Repository layout
 
 ```
 contracts/breaker/      the Sluice contract (lib.rs explains the design)
 contracts/demo-vault/   demo-only vault with a planted bug
+contracts/demo-market/  demo-only thin market, the replay's price source
+contracts/demo-lending/ demo-only lending pool with a naive oracle, for the replay
 scripts/demo.sh         one-command testnet demo
+scripts/replay.sh       the YieldBlox oracle drain, with and without Sluice
+scripts/lib.sh          helpers both scripts share
 dashboard/              live monitor page (plain HTML, CSS and JS; no build)
-deployments/            recorded testnet deployment
+deployments/            recorded testnet runs (demo and replay)
 AGENTS.md               guide for AI agents and contributors
 ```
 

@@ -9,22 +9,28 @@ Sluice is an outflow circuit breaker for Soroban protocols: a Soroban contract
 that rate-limits how fast a token can leave a protected contract and holds
 anything over the limit in escrow for review.
 
-| Path                     | What                                                       |
-| ------------------------ | ---------------------------------------------------------- |
-| `contracts/breaker/`     | The Sluice breaker contract (the product)                  |
-| `contracts/demo-vault/`  | DEMO ONLY: a tiny vault with a deliberate bug (`rescue`)   |
-| `scripts/demo.sh`        | One-command testnet demo: build, deploy, replay an exploit |
-| `dashboard/`             | Live monitor page: plain HTML/CSS/JS, no build step        |
-| `deployments/`           | Recorded testnet deployment (`testnet.json`)               |
+| Path                      | What                                                            |
+| ------------------------- | --------------------------------------------------------------- |
+| `contracts/breaker/`      | The Sluice breaker contract (the product)                       |
+| `contracts/demo-vault/`   | DEMO ONLY: a tiny vault with a deliberate bug (`rescue`)        |
+| `contracts/demo-market/`  | DEMO ONLY: a thin constant-product market, the replay's oracle  |
+| `contracts/demo-lending/` | DEMO ONLY: a lending pool that trusts that oracle (the replay)  |
+| `scripts/demo.sh`         | One-command testnet demo: build, deploy, play out an exploit    |
+| `scripts/replay.sh`       | The YieldBlox oracle drain on testnet, with and without Sluice  |
+| `scripts/lib.sh`          | Helpers both scripts source (CLI wrappers, output, run record)  |
+| `dashboard/`              | Live monitor page: plain HTML/CSS/JS, no build step             |
+| `deployments/`            | Recorded testnet runs (`testnet.json`, `replay-testnet.json`)   |
 
 ## Commands
 
 ```bash
-cargo test                                   # all tests (breaker + demo vault)
+cargo test                                   # all tests (breaker + demo contracts)
 cargo test -p sluice-breaker                 # breaker only
-stellar contract build --out-dir target/wasm # wasm for both contracts
+cargo test -p sluice-demo-lending            # the replay, without testnet
+stellar contract build --out-dir target/wasm # wasm for all contracts
 ./scripts/demo.sh                            # testnet demo (builds first)
-./scripts/demo.sh --no-build                 # reuse target/wasm
+./scripts/replay.sh                          # testnet replay of the YieldBlox drain
+./scripts/demo.sh --no-build                 # reuse target/wasm (replay.sh too)
 ./scripts/demo.sh --watch                    # pause after deploy to open the dashboard
 python3 -m http.server -d dashboard 8000     # serve the dashboard (or open the file)
 ```
@@ -41,6 +47,10 @@ Versions: Rust stable with the `wasm32v1-none` target (pinned in
 - **The vault bug is deliberate.** `DemoVault::rescue` has no access check on
   purpose. Do not "fix" it; the demo depends on it. Never reuse the demo
   vault as a template for real code.
+- **So is the pool's oracle.** `DemoLending` prices collateral at
+  `ThinMarket::price`, the latest spot price, with no median or bounds: that
+  is the YieldBlox misconfiguration the replay shows. Do not "fix" it, and
+  never use either contract as a price source or lending template.
 - **Breaker invariants** that every change must keep (tests cover them):
   - The token balance of the breaker equals `escrowed(token)` after every call.
   - Within any rolling window, paid outflows never exceed the allowance.
@@ -75,3 +85,11 @@ Versions: Rust stable with the `wasm32v1-none` target (pinned in
   `dashboard/app.js` (`VESSEL_HEIGHT`, `GAUGE`, `GATE_TRAVEL`) must match.
 - On Windows, build inside WSL. Keep files LF (`.gitattributes` enforces it);
   a CRLF `demo.sh` fails with `bash\r: No such file or directory`.
+- The scripts stay compatible with macOS's bash 3.2: no `declare -n`,
+  associative arrays or `${var,,}`. `lib.sh` uses `eval` for its one
+  indirect array lookup (`ERR_TABLE`).
+- Stellar CLI arguments of type `Option<...>` take JSON: pass an address as
+  `--breaker '"C..."'`, and leave the flag out for `None`.
+- The dashboard's `name` URL parameter only changes the page's wording
+  ("the pool" instead of "the vault"); `vault` is still the parameter that
+  holds the protected contract's ID.

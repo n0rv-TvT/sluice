@@ -1835,6 +1835,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "sluice-demo-lending"
+version = "0.1.0"
+dependencies = [
+ "sluice-breaker",
+ "sluice-demo-market",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "sluice-demo-market"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "sluice-demo-vault"
 version = "0.1.0"
 dependencies = [

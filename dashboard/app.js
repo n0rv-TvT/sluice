@@ -108,7 +108,12 @@
 
   const short = (address) => `${address.slice(0, 4)}…${address.slice(-4)}`;
 
-  const who = (address) => (address === state.ids.vault ? 'the vault' : short(address));
+  // What the protected contract is called on the page: "vault" unless the link
+  // names it (the replay's pool B opens with ?name=pool).
+  const noun = () => state.ids.name || 'vault';
+  const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+  const who = (address) => (address === state.ids.vault ? `the ${noun()}` : short(address));
 
   function clock(when) {
     const date = when instanceof Date ? when : new Date(Number(when) * 1000);
@@ -146,7 +151,7 @@
   function limitText(limit) {
     const pct = Number(limit.max_bps) / 100;
     return (
-      `${pct}% of the vault's balance per ${per(limit.window)}, ` +
+      `${pct}% of the ${noun()}'s balance per ${per(limit.window)}, ` +
       `at least ${amt(limit.min_allowance)}. An outflow over the limit is held for ` +
       `${duration(limit.hold_period)} before anyone can pay it out, ` +
       `and closes the gate for ${duration(limit.cooldown)}`
@@ -168,10 +173,12 @@
   function readIds() {
     const query = new URLSearchParams(window.location.search);
     if (!query.get('breaker') && !query.get('vault')) return { ...RECORDED_RUN, recorded: true };
+    const name = (query.get('name') || '').trim().toLowerCase();
     const ids = {
       breaker: (query.get('breaker') || '').trim(),
       vault: (query.get('vault') || '').trim(),
       token: (query.get('token') || RECORDED_RUN.token).trim(),
+      name: /^[a-z][a-z ]{0,23}$/.test(name) ? name : 'vault',
     };
     const problem = validateIds(ids);
     return problem ? { problem } : ids;
@@ -359,7 +366,9 @@
         return 'Limit removed. Outflows fail until the admin sets a new one.';
       case 'protected_set':
         if (topics[0] !== state.ids.vault) return null;
-        return d.enabled ? 'The vault is now protected by this breaker.' : 'The vault is no longer protected.';
+        return d.enabled
+          ? `The ${noun()} is now protected by this breaker.`
+          : `The ${noun()} is no longer protected.`;
       case 'guardian_set':
         return `Guardian set to ${short(d.guardian)}.`;
       case 'admin_proposed':
@@ -406,7 +415,7 @@
     p.replaceChildren(
       'Watching breaker ',
       link(`${EXPLORER}/contract/${breaker}`, short(breaker), breaker),
-      ', which protects the vault ',
+      `, which protects the ${noun()} `,
       link(`${EXPLORER}/contract/${vault}`, short(vault), vault),
       ` for ${state.token.symbol}`,
       ' (',
@@ -418,6 +427,9 @@
     form.breaker.value = breaker;
     form.vault.value = vault;
     form.token.value = token;
+    $('vault-name').textContent = capitalised(noun());
+    $('r-vault-name').textContent = capitalised(noun());
+    $('mimic-title').textContent = `Where the ${noun()}'s money is going`;
   }
 
   function setWord(text, kind) {
@@ -438,7 +450,7 @@
     if (state.unconfigured) {
       setWord('No limit', 'problem');
       line.textContent =
-        'This breaker has no limit for this vault and token, so it refuses every outflow until the admin sets one.';
+        `This breaker has no limit for this ${noun()} and token, so it refuses every outflow until the admin sets one.`;
       return;
     }
     if (!state.status) {
@@ -534,7 +546,7 @@
     }
 
     $('mimic-desc').textContent = status
-      ? `The vault holds ${amt(vault)}. The gate is ${tripped ? 'closed' : 'open'}. ` +
+      ? `The ${noun()} holds ${amt(vault)}. The gate is ${tripped ? 'closed' : 'open'}. ` +
         `${amt(escrow)} is held in escrow in ${held} ${held === 1 ? 'claim' : 'claims'}. ` +
         `${amt(sent)} was sent this window, against a limit of ${amt(status.allowance)}.`
       : 'Waiting for data from testnet.';
@@ -553,7 +565,7 @@
       case 'released':
         return `Released at ${clock(claim.settledAt)}`;
       case 'refunded':
-        return `Returned to the vault at ${clock(claim.settledAt)}`;
+        return `Returned to the ${noun()} at ${clock(claim.settledAt)}`;
       default:
         return '';
     }
@@ -656,7 +668,7 @@
         state.problem = {
           word: 'Not found',
           text:
-            `There is no breaker at ${short(state.ids.breaker)} on testnet, or the vault or ` +
+            `There is no breaker at ${short(state.ids.breaker)} on testnet, or the ${noun()} or ` +
             'token is missing. Testnet is reset from time to time; run ./scripts/demo.sh to ' +
             'deploy a fresh breaker, then open the link it prints.',
         };
@@ -677,6 +689,8 @@
         vault: form.vault.value.trim(),
         token: form.token.value.trim(),
       };
+      // Keep the page's name for the contract while it is the same contract.
+      if (ids.vault === state.ids.vault && noun() !== 'vault') ids.name = noun();
       const problem = validateIds(ids);
       const error = $('form-error');
       error.hidden = !problem;
