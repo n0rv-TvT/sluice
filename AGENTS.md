@@ -7,29 +7,39 @@ README explains what the project is for; this file says how to work on it.
 
 Sluice is an outflow circuit breaker for Soroban protocols: a Soroban contract
 that rate-limits how fast a token can leave a protected contract and holds
-anything over the limit in escrow for review.
+anything over the limit in escrow for review. Sluice Account applies the same
+limit to a wallet: a smart account that gives an AI agent's key a spending
+budget, with bigger payments co-signed by the owner or queued for the owner to
+veto.
 
 | Path                      | What                                                            |
 | ------------------------- | --------------------------------------------------------------- |
 | `contracts/breaker/`      | The Sluice breaker contract (the product)                       |
+| `contracts/account/`      | Sluice Account: smart account with agent budgets (`__check_auth`) |
+| `crates/window/`          | The rolling-window counter both contracts use (`no_std`)        |
+| `tools/sign/`             | `sluice-sign`: signs the account's authorization entries (std)  |
 | `contracts/demo-vault/`   | DEMO ONLY: a tiny vault with a deliberate bug (`rescue`)        |
 | `contracts/demo-market/`  | DEMO ONLY: a thin constant-product market, the replay's oracle  |
 | `contracts/demo-lending/` | DEMO ONLY: a lending pool that trusts that oracle (the replay)  |
 | `scripts/demo.sh`         | One-command testnet demo: build, deploy, play out an exploit    |
 | `scripts/replay.sh`       | The YieldBlox oracle drain on testnet, with and without Sluice  |
-| `scripts/lib.sh`          | Helpers both scripts source (CLI wrappers, output, run record)  |
+| `scripts/agent.sh`        | Sluice Account on testnet: an agent's budget, then a hijack     |
+| `scripts/lib.sh`          | Helpers the scripts source (CLI wrappers, output, run record)   |
 | `dashboard/`              | Live monitor page: plain HTML/CSS/JS, no build step             |
-| `deployments/`            | Recorded testnet runs (`testnet.json`, `replay-testnet.json`)   |
+| `deployments/`            | Recorded testnet runs (demo, replay, `account-testnet.json`)    |
 
 ## Commands
 
 ```bash
-cargo test                                   # all tests (breaker + demo contracts)
+cargo test                                   # all tests (breaker, account, demos, signer)
 cargo test -p sluice-breaker                 # breaker only
+cargo test -p sluice-account                 # account only (signs real auth entries)
 cargo test -p sluice-demo-lending            # the replay, without testnet
 stellar contract build --out-dir target/wasm # wasm for all contracts
 ./scripts/demo.sh                            # testnet demo (builds first)
 ./scripts/replay.sh                          # testnet replay of the YieldBlox drain
+./scripts/agent.sh                           # Sluice Account on testnet
+cargo build --release -p sluice-sign         # the signer agent.sh uses (it builds it too)
 ./scripts/demo.sh --no-build                 # reuse target/wasm (replay.sh too)
 ./scripts/demo.sh --watch                    # pause after deploy to open the dashboard
 python3 -m http.server -d dashboard 8000     # serve the dashboard (or open the file)
@@ -58,10 +68,18 @@ Versions: Rust stable with the `wasm32v1-none` target (pinned in
   - Funds in a claim go only to the claim's recipient or back to the
     protected contract they came from.
   - Unknown callers and unconfigured tokens fail closed.
-- Update state before calling out to a token (`pay_out` does this).
-- Every state change emits an event (`src/events.rs`).
-- New behavior needs a test in `contracts/breaker/src/test/`. Property tests
-  live in `test/props.rs` (proptest).
+- **Account invariants** (tests in `contracts/account/src/test/`):
+  - An agent alone never spends more of a token than its budget within the
+    window, counting every `transfer` the account authorizes, however deep in
+    a call tree it is.
+  - An agent alone can never call `approve`, `transfer_from`, `burn` or
+    `burn_from`, change the account, cancel a payment or deploy a contract.
+  - Anything the owner signs is allowed; owner and agent keys never overlap.
+  - Queued payments are removed before they are paid.
+- Update state before calling out to a token (`pay_out` and `execute` do).
+- Every state change emits an event (`src/events.rs` in each contract).
+- New behavior needs a test in the contract's `src/test/`. The breaker's
+  property tests live in `test/props.rs` (proptest).
 
 ## Gotchas
 
@@ -93,3 +111,21 @@ Versions: Rust stable with the `wasm32v1-none` target (pinned in
 - The dashboard's `name` URL parameter only changes the page's wording
   ("the pool" instead of "the vault"); `vault` is still the parameter that
   holds the protected contract's ID.
+- **Account budgets are fixed amounts, by necessity.** While a token is
+  checking the account's authorization, `__check_auth` cannot call that same
+  token (Soroban forbids re-entry), so the account cannot read its own
+  balance there. A budget as a share of the balance is not possible this way.
+- **The Stellar CLI cannot sign for a contract account.** `scripts/agent.sh`
+  does it in steps: `contract invoke --build-only`, `tx simulate` (records
+  the auth entries), `sluice-sign tx` (signs them), `tx simulate` again (now
+  enforcing, so `__check_auth` runs and the fee covers it), `tx sign`, `tx
+  send`. Signing keys reach `sluice-sign` through `SLUICE_SIGNING_KEYS`,
+  never as arguments.
+- When `__check_auth` refuses, the CLI only says `Error(Auth, InvalidAction)`.
+  The account's own error code is in the diagnostic events, which `tx
+  simulate -v` prints (`"error":{"contract":N}`); `agent.sh` reads it there.
+- `lib.sh`'s `deploy` and `view` use `$ADMIN_KEY` (default `sluice-admin`);
+  `agent.sh` sets it to `sluice-owner`.
+- Account tests sign real authorization entries with `sluice_sign::sign_entry`
+  and pass them to `env.set_auths`, so `__check_auth` runs as on the network.
+  Use `env.try_invoke_contract_check_auth` to test one policy decision.

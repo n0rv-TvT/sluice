@@ -46,7 +46,7 @@
 mod contract;
 mod errors;
 mod events;
-mod flow;
+use sluice_window as flow;
 mod storage;
 mod types;
 

@@ -1,4 +1,6 @@
-//! Rolling-window accounting of outflows.
+#![no_std]
+//! Rolling-window accounting of outflows, shared by the Sluice breaker and
+//! Sluice Account.
 //!
 //! A window of `window` seconds is split into [`BUCKETS`] buckets of
 //! `ceil(window / BUCKETS)` seconds. Outflows are added to the bucket of the
@@ -8,6 +10,9 @@
 //! number of outflows.
 
 use soroban_sdk::{contracttype, Env, Vec};
+
+/// Basis points in 100 %.
+pub const BPS: i128 = 10_000;
 
 /// Buckets per window.
 pub const BUCKETS: u64 = 12;
@@ -72,4 +77,42 @@ pub fn record(slots: &mut Vec<Slot>, now: u64, width: u64, amount: i128) -> Opti
     };
     slots.set(index, updated);
     Some(())
+}
+
+/// What may leave in one window: `max_bps` of `reference`, but never less
+/// than `floor`. `reference` is the liquidity the limit is measured against
+/// (the balance plus what already left in the window).
+pub fn allowance(reference: i128, max_bps: u32, floor: i128) -> i128 {
+    let share = reference.max(0).saturating_mul(max_bps as i128) / BPS;
+    share.max(floor)
+}
+
+#[cfg(test)]
+mod test {
+    extern crate std;
+
+    use super::*;
+
+    #[test]
+    fn allowance_takes_the_larger_of_share_and_floor() {
+        assert_eq!(allowance(10_000, 1_000, 50), 1_000);
+        assert_eq!(allowance(100, 1_000, 50), 50);
+        assert_eq!(allowance(-5, 1_000, 50), 50);
+        // Saturates instead of overflowing.
+        assert_eq!(allowance(i128::MAX, 10_000, 0), i128::MAX / BPS);
+        assert_eq!(allowance(10_000, 0, 20), 20);
+    }
+
+    #[test]
+    fn amounts_leave_the_window_after_it_passes() {
+        let env = Env::default();
+        let width = bucket_width(3_600);
+        let mut slots = empty(&env);
+        record(&mut slots, 1_000, width, 7).unwrap();
+        record(&mut slots, 1_100, width, 5).unwrap();
+        assert_eq!(used(&slots, 1_100, width), 12);
+        // Still counted a full window later, gone two buckets after that.
+        assert_eq!(used(&slots, 1_000 + 3_600, width), 12);
+        assert_eq!(used(&slots, 1_100 + 3_600 + 2 * width, width), 0);
+    }
 }

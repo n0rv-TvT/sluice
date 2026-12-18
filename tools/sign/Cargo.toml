@@ -1,0 +1,23 @@
+[package]
+name = "sluice-sign"
+description = "Signs Soroban authorization entries for a Sluice Account, for the testnet scripts and tests."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[[bin]]
+name = "sluice-sign"
+path = "src/main.rs"
+
+[dependencies]
+stellar-xdr = { workspace = true, features = ["std", "base64"] }
+ed25519-dalek = { workspace = true }
+sha2 = { workspace = true }
+stellar-strkey = { workspace = true }
+hex = { workspace = true }

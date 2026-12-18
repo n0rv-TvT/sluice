@@ -9,6 +9,7 @@ WASM_DIR="$ROOT/target/wasm"
 HOLD="${SLUICE_HOLD_SECONDS:-60}"
 EXPLORER="https://stellar.expert/explorer/testnet"
 STROOPS=10000000 # 1 XLM (7 decimals; every token here uses 7)
+ADMIN_KEY="sluice-admin" # deploys contracts and pays for read-only calls
 
 # ------------------------------------------------------------------ output
 
@@ -105,7 +106,7 @@ expect_fail() {
 
 view() { # read-only call, prints JSON. Usage: view <contract id> -- <fn> [args...]
   local id="$1"; shift 2
-  st contract invoke --id "$id" --source sluice-admin --network "$NET" --send=no -- "$@" 2>/dev/null
+  st contract invoke --id "$id" --source "$ADMIN_KEY" --network "$NET" --send=no -- "$@" 2>/dev/null
 }
 
 token_balance() { view "$1" -- balance --id "$2" | unquote; } # <token> <holder>
@@ -161,12 +162,12 @@ fresh_keys() {
 
 key() { st keys address "sluice-$1"; }
 
-# Deploys a contract as the admin; leaves its ID in $DEPLOYED.
+# Deploys a contract as $ADMIN_KEY; leaves its ID in $DEPLOYED.
 # Usage: deploy <label> <wasm name> -- <constructor args...>
 deploy() {
   local label="$1" wasm="$2"; shift 3
   local err; err="$(mktemp)"
-  DEPLOYED="$(st contract deploy --wasm "$WASM_DIR/$wasm.wasm" --source sluice-admin --network "$NET" -- "$@" 2>"$err" | tail -1)" ||
+  DEPLOYED="$(st contract deploy --wasm "$WASM_DIR/$wasm.wasm" --source "$ADMIN_KEY" --network "$NET" -- "$@" 2>"$err" | tail -1)" ||
     { cat "$err" >&2; rm -f "$err"; die "deploy $label failed"; }
   TXS+=("deploy $label|$(tx_hash "$err")")
   rm -f "$err"

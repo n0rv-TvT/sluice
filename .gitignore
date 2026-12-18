@@ -14,6 +14,7 @@ secrets/
 /deployments/last-run.json
 /deployments/last-run.log
 /deployments/last-replay.json
+/deployments/last-agent.json
 
 # Editors / OS
 .DS_Store

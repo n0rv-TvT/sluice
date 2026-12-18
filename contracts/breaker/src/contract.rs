@@ -21,8 +21,7 @@ pub struct Breaker;
 
 /// `max(min_allowance, reference * max_bps / 10_000)`.
 fn allowance(limit: &Limit, reference: i128) -> i128 {
-    let share = reference.max(0).saturating_mul(limit.max_bps as i128) / BPS;
-    share.max(limit.min_allowance)
+    flow::allowance(reference, limit.max_bps, limit.min_allowance)
 }
 
 fn require_admin(env: &Env) -> Address {

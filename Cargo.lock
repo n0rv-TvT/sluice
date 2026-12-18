@@ -1827,10 +1827,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "sluice-account"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "sluice-demo-market",
+ "sluice-sign",
+ "sluice-window",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "sluice-breaker"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "sluice-window",
  "soroban-sdk",
 ]
 
@@ -1855,6 +1867,24 @@ name = "sluice-demo-vault"
 version = "0.1.0"
 dependencies = [
  "sluice-breaker",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "sluice-sign"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "hex",
+ "sha2",
+ "stellar-strkey",
+ "stellar-xdr",
+]
+
+[[package]]
+name = "sluice-window"
+version = "0.1.0"
+dependencies = [
  "soroban-sdk",
 ]
 

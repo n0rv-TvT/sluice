@@ -18,6 +18,11 @@ of how the protocol will be attacked.
 pool in February 2026 takes 100 % of an unprotected pool and 10 % of the same
 pool behind Sluice ([the replay](#replay-the-yieldblox-oracle-drain)).
 
+**Also for wallets:** [Sluice Account](#sluice-account-a-budget-for-ai-agents)
+puts the same limit on a smart account, for AI agents and bots that hold a key.
+On testnet, a hijacked agent told to send everything gets out the last 10 XLM
+of its hourly budget, and the owner cancels the rest.
+
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit)
 on Protocol 30 with soroban-sdk 30.0.0 and Stellar CLI 30.0.1. Everything here
 was written during the hackathon (December 2026).
@@ -44,6 +49,9 @@ role design and escrow flow of its own.
 - **Auditors and security teams**, as a defense-in-depth recommendation that
   limits the impact of bugs an audit misses.
 - **Users**, who can check on chain that a protocol's outflows are limited.
+- **Wallets and AI-agent builders** that give an agent or a bot a key:
+  [Sluice Account](#sluice-account-a-budget-for-ai-agents) caps what that key
+  can spend on its own.
 
 ## See it work (testnet)
 
@@ -203,6 +211,133 @@ What this shows, and what it does not:
   would have let about a tenth of the pool's liquidity out in the first hour
   and held the rest, giving the team the hold period to freeze it.
 
+## Sluice Account: a budget for AI agents
+
+The breaker limits what can leave a protocol. Sluice Account puts the same
+limit on a wallet, for the keys that now move money on their own: AI agents,
+trading bots, payment scripts. Such a key lives on a server, and an agent can
+be talked into a payment by a poisoned web page or prompt. Whoever controls it
+can empty the wallet.
+
+Sluice Account is a Soroban smart account (a contract account with
+`__check_auth`) with two kinds of key:
+
+- **The owner**, a person's key (on a phone or a hardware wallet). Anything the
+  owner signs goes through.
+- **Agents.** On its own, an agent may spend each token only within a rolling
+  budget the owner sets (for example 20 XLM an hour), and may call only the
+  contracts the owner allows.
+
+The account checks every call it authorizes, including transfers made deep
+inside another app. When the agent buys on a market, the XLM the market pulls
+from the account counts against the budget, although the agent only called
+`buy`. So the budget holds in any app, and no app has to change for it.
+
+A payment over the budget is refused, and the agent has two ways on: the owner
+co-signs it and it goes through at once, or the agent queues it. A queued
+payment waits for the hold period, the owner can cancel it in that time, and
+after that anyone can execute it. A hijacked agent gets out what is left of its
+budget; anything bigger waits where the owner can stop it.
+
+An agent alone also cannot call `approve`, `transfer_from`, `burn` or
+`burn_from` on any contract (an allowance would let money leave later, outside
+the budget), change the account's keys, budgets or allowed contracts, cancel a
+queued payment, or deploy a contract.
+
+`./scripts/agent.sh` plays this out on testnet. The owner funds an account with
+1 000 XLM and gives an agent 20 XLM an hour. The agent pays a shop 5 XLM, buys
+THIN for 5 XLM on a market, and meets a 100 XLM invoice. Then it is hijacked
+(excerpt of a real run, links and some lines cut):
+
+```
+== 6. The agent buys THIN on a market the owner allows
+   The agent may call only the contracts the owner allows:
+   refused: NotAllowed (account error #3)
+   events: agent_spent, transfer
+   The agent called only the market, but the 5 XLM the market took from the account
+   count against the budget all the same:
+   agent budget: spent 10.00 XLM of 20.00 XLM this hour, 10.00 XLM left
+
+== 7. A 100 XLM invoice: too big for the agent alone
+   The agent tries to pay it alone:
+   refused: OverBudget (account error #5)
+   With the owner's signature too, it is paid at once, and leaves the agent's budget alone:
+   events: transfer
+   When the owner is not around, the agent queues the payment instead:
+   events: payment_queued
+   payment #1: 50.00 XLM waiting until 14:13:20Z
+
+== 8. The agent is hijacked: a poisoned prompt says to send everything to the attacker
+   It tries to send all 890.00 XLM:
+   refused: OverBudget (account error #5)
+   So it sends what is left of its budget:
+   events: agent_spent, transfer
+   agent budget: spent 20.00 XLM of 20.00 XLM this hour, 0.00 XLM left
+   It tries to let the attacker pull the money later:
+   refused: NotAllowed (account error #3)
+   It tries to raise its own budget:
+   refused: NotAllowed (account error #3)
+   It queues the other 880.00 XLM to the attacker, which has to wait 60s:
+   payment #2: 880.00 XLM waiting until 14:13:45Z
+
+== 9. The owner sees the queued payment, cancels it and removes the agent's key
+   events: payment_cancelled
+   events: agent_removed
+   The agent's key no longer signs anything:
+   refused: UnknownSigner (account error #2)
+
+== 11. Result
+   The owner put 1000 XLM in the account. The shop was paid 155 XLM and the agent
+   bought 5 XLM of THIN. The hijacked agent tried to send all 890.00 XLM, queued
+   880.00 XLM more, and got out 10.00 XLM: the rest of its hourly budget.
+   account holds 830.00 XLM
+```
+
+Recorded run, 2026-12-18 14:13Z (all 17 hashes:
+[`deployments/account-testnet.json`](deployments/account-testnet.json)):
+
+| What | ID / transaction |
+| --- | --- |
+| Sluice Account contract | [`CABHNFC2IZWOIOIY3XHG42EUSK4HGU5LGXLVFYY6SCQ6B2ASPPSPX22X`](https://stellar.expert/explorer/testnet/contract/CABHNFC2IZWOIOIY3XHG42EUSK4HGU5LGXLVFYY6SCQ6B2ASPPSPX22X) |
+| THIN/XLM market | [`CCLZU6LEWE7MJBPD6OSQQVDYPRKHV7WVVIJIYRDODDPAK4DEB2TA5JCT`](https://stellar.expert/explorer/testnet/contract/CCLZU6LEWE7MJBPD6OSQQVDYPRKHV7WVVIJIYRDODDPAK4DEB2TA5JCT) |
+| Owner adds the agent's key | [`19ff1dc03f…`](https://stellar.expert/explorer/testnet/tx/19ff1dc03fe69c260fd0feb3050f447c2e21249ea8b3eb06392ca67f0c054c40) |
+| Owner sets the budget: 20 XLM an hour | [`87447ef04f…`](https://stellar.expert/explorer/testnet/tx/87447ef04f50e87f4c76b5bc5f5c6b4c91944994e67b0f342e86e5664821d1c4) |
+| Agent pays the shop 5 XLM, signed by the agent alone | [`e53f3f8bcf…`](https://stellar.expert/explorer/testnet/tx/e53f3f8bcf913acf84cc843469c1e5c8f4bb898ac20e50ebda9d94f7b401d2c1) |
+| Agent buys THIN for 5 XLM; the market's pull counts against the budget | [`531454f23b…`](https://stellar.expert/explorer/testnet/tx/531454f23beb6164a0411f5b4afa49746bd5d8fe8e531f5985a5eb3603fa808b) |
+| Agent and owner pay a 100 XLM invoice at once | [`cd636716a6…`](https://stellar.expert/explorer/testnet/tx/cd636716a6bd3711b27bb3ac0ab53873677bfec24fbc937fa303bcee51928028) |
+| Agent queues 50 XLM to the shop | [`350606e46f…`](https://stellar.expert/explorer/testnet/tx/350606e46f1df5489aaf4a1dfe9e472f469c8a316441a0fd7928846b19fd6748) |
+| Hijacked agent sends the last 10 XLM of its budget to the attacker | [`8d51164ac5…`](https://stellar.expert/explorer/testnet/tx/8d51164ac5d8c9fb10a47baab6ad9071940480502f06ca61a591d54d0c6fb73a) |
+| Hijacked agent queues 880 XLM to the attacker | [`152e7beca8…`](https://stellar.expert/explorer/testnet/tx/152e7beca89c920523de767b5b6c6ee358905ce5ac6924e967c593c9652209a9) |
+| Owner cancels it | [`8b955992bb…`](https://stellar.expert/explorer/testnet/tx/8b955992bb23fe2458ff314770bdace679569f41fad493e4da0d0b532783e68c) |
+| Owner removes the agent's key | [`a66ec7728b…`](https://stellar.expert/explorer/testnet/tx/a66ec7728b18ff6fb1fcf3f220a723497d22d9324af896f4b3228b6de37e5c60) |
+| The shop executes its 50 XLM after the hold | [`d9bbd54789…`](https://stellar.expert/explorer/testnet/tx/d9bbd54789e99be81ffd875f20dcc7158f175306343ffa5641a7a40e32e65456) |
+
+The refused calls fail in simulation, so they leave no transaction; run the
+script or the tests to see them. The account ended with 830 XLM.
+
+The Stellar CLI cannot sign for a contract account, so `tools/sign`
+(`sluice-sign`) does it: it signs the account's authorization entries in a
+simulated transaction with the owner's or the agent's key. `agent.sh` shows
+the steps.
+
+**Prior art.** Smart accounts with spending limits already exist on Stellar.
+OpenZeppelin's Stellar smart accounts have a spending-limit policy with a
+rolling window
+([docs](https://docs.openzeppelin.com/stellar-contracts/accounts/policies)),
+and their v0.9.0 release candidate adds a recipient guard aimed at agent
+payments. Passkey wallets such as
+[passkey-kit](https://github.com/kalepail/passkey-kit) support policy signers.
+Sluice Account is a small, standalone take on the same need. The main
+difference is what happens over the budget: the payment can be **queued with
+an owner veto**, not only refused, so an agent can still make a big payment
+while the owner is offline, and the owner gets the hold period to stop it.
+Two other choices: agents can never grant an allowance or burn (`approve`,
+`transfer_from`, `burn`, `burn_from`) on any contract, which closes the
+"approve now, pull later" path around a per-transfer limit; and the window is
+constant-size (12 buckets and a spare, shared with the breaker in
+`crates/window`), so storage and cost stay the same however many payments an
+agent makes.
+
 ## How to run
 
 Prerequisites:
@@ -215,14 +350,15 @@ Prerequisites:
 
 ```bash
 git clone https://github.com/n0rv-TvT/sluice && cd sluice
-cargo test              # 82 tests, about a minute on first build
+cargo test              # 121 tests, about a minute on first build
 ./scripts/demo.sh       # the one command: build, deploy to testnet, play out the exploit (3 to 4 min)
 ./scripts/replay.sh     # the YieldBlox oracle drain, with and without Sluice (about 3 min)
+./scripts/agent.sh      # Sluice Account: an AI agent's budget, then a hijack (about 4 min)
 ```
 
 Optional: `SLUICE_HOLD_SECONDS=120 ./scripts/demo.sh` changes the hold period
-(default 60 s). `--no-build` reuses `target/wasm/`. Both scripts take the same
-options.
+(default 60 s). `--no-build` reuses `target/wasm/`. All three scripts take the
+same options.
 
 ### Watch it live
 
@@ -326,6 +462,26 @@ Every state change emits an event (`OutflowSent`, `OutflowHeld`, `Tripped`,
 `ClaimFrozen`, `ClaimPaid`, `ClaimRefunded`, ...), so an indexer or an
 alerting bot can follow it.
 
+### Sluice Account interface
+
+| Function | Who | What |
+| --- | --- | --- |
+| `__constructor(owner, hold_period)` | deployer | the owner's ed25519 public key (32 bytes) and the hold period in seconds |
+| `add_agent(key)` / `remove_agent(key)` | owner | manage agent keys |
+| `set_budget(token, {amount, window})` / `remove_budget(token)` | owner | an agent budget per token; the window is 12 seconds to 30 days |
+| `set_allowed(contract, allowed)` | owner | contracts agents may call (any function but the four allowance and burn ones) |
+| `set_hold_period(seconds)` / `set_owner(key)` | owner | settings |
+| `queue(token, to, amount) -> id` | agent or owner | ask for a payment over the budget |
+| `cancel(id)` | owner | cancel a queued payment |
+| `execute(id)` | anyone | pay a queued payment after its hold period |
+| `owner`, `is_agent`, `budget`, `spending(token)`, `is_allowed`, `payment(id)`, `hold_period` | anyone | read |
+
+The signature on an authorization is a list of one or two
+`{ public_key, signature }` (ed25519 over the authorization payload). With
+the owner's key among them, anything goes; with agent keys only, the account
+applies the rules above. Events: `AgentSpent`, `PaymentQueued`,
+`PaymentCancelled`, `PaymentExecuted`, and one for every settings change.
+
 ## Security model and known limits
 
 Read this before using Sluice for anything real.
@@ -352,6 +508,18 @@ Read this before using Sluice for anything real.
 - **Tokens with clawback** (some regulated assets): if the issuer claws back
   from the breaker, escrow accounting no longer matches the balance and new
   `settle` calls fail until the admin resolves it.
+- **Sluice Account budgets are fixed amounts**, not a share of the balance:
+  while a token is checking the account's authorization, Soroban does not let
+  the account call that token back to read its balance.
+- **The account's budget counts SEP-41 `transfer` calls.** Once the owner
+  allows a contract, the agent may call any of its functions; allow only
+  contracts you would let the agent use freely.
+- **Queued payments need someone watching.** If the owner does not cancel a
+  queued payment within the hold period, anyone can execute it. A hijacked
+  agent can queue many: the owner removes its key to stop new ones and
+  cancels each queued one.
+- **The account's owner is a single key.** `set_owner` replaces it, but a lost
+  owner key cannot be recovered.
 - The breaker does not use OpenZeppelin Stellar Contracts as a dependency:
   v0.8 targets soroban-sdk 28, which cannot be mixed with SDK 30. The roles
   are small and fully tested in this repo instead.
@@ -374,10 +542,13 @@ Read this before using Sluice for anything real.
   empty while the gate and balances still show.
 - **Not integrated with a live protocol** such as Blend; integrating one needs
   that protocol's team.
+- **The agent in `agent.sh` is a script**, not an AI model: it plays the
+  calls an agent would make, including the hijacked ones. Any agent framework
+  that can sign an ed25519 payload can use the account's agent key.
 
 ## Tests
 
-`cargo test` runs 82 tests:
+`cargo test` runs 121 tests:
 
 - `contracts/breaker/src/test/`: settle and check paths, rolling-window edges,
   floor allowance, fail-closed cases, authorization of every role (including
@@ -391,19 +562,31 @@ Read this before using Sluice for anything real.
   borrowers and lenders are still paid at once.
 - `contracts/demo-market/src/test.rs`: the thin market's pricing, slippage
   guard and one-time seeding.
+- `contracts/account/src/test/`: Sluice Account. `policy.rs` calls
+  `__check_auth` directly to pin down what each signer may authorize.
+  `flows.rs` signs real authorization entries (with the code `sluice-sign`
+  uses) and runs payments, a swap through the thin market, co-signed and
+  queued payments and a hijacked agent through the host, as on the network.
+  `admin.rs` covers the owner's settings, validation and events.
+- `crates/window` and `tools/sign`: the rolling window's allowance and
+  expiry, and the signer's payload and signature format.
 
 ## Repository layout
 
 ```
 contracts/breaker/      the Sluice contract (lib.rs explains the design)
+contracts/account/      Sluice Account, a smart account with agent budgets
+crates/window/          the rolling window both contracts count with
+tools/sign/             sluice-sign: signs Sluice Account authorizations
 contracts/demo-vault/   demo-only vault with a planted bug
 contracts/demo-market/  demo-only thin market, the replay's price source
 contracts/demo-lending/ demo-only lending pool with a naive oracle, for the replay
 scripts/demo.sh         one-command testnet demo
 scripts/replay.sh       the YieldBlox oracle drain, with and without Sluice
-scripts/lib.sh          helpers both scripts share
+scripts/agent.sh        Sluice Account on testnet
+scripts/lib.sh          helpers the scripts share
 dashboard/              live monitor page (plain HTML, CSS and JS; no build)
-deployments/            recorded testnet runs (demo and replay)
+deployments/            recorded testnet runs (demo, replay and account)
 AGENTS.md               guide for AI agents and contributors
 ```
 

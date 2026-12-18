@@ -1,0 +1,23 @@
+[package]
+name = "sluice-account"
+description = "Sluice Account: a Soroban smart account that gives AI agents and hot keys a rolling spending budget. Payments above it wait for the owner."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+sluice-window = { path = "../../crates/window" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = { workspace = true }
+sluice-sign = { path = "../../tools/sign" }
+sluice-demo-market = { path = "../demo-market" }

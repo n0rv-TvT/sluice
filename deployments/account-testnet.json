@@ -1,0 +1,31 @@
+{
+  "network": "testnet",
+  "date": "2026-12-18T14:13:42Z",
+  "account": "CABHNFC2IZWOIOIY3XHG42EUSK4HGU5LGXLVFYY6SCQ6B2ASPPSPX22X",
+  "market": "CCLZU6LEWE7MJBPD6OSQQVDYPRKHV7WVVIJIYRDODDPAK4DEB2TA5JCT",
+  "thin_token": "CC67TCGVCP6TZMG4JL6FPDI2ZCLPATUJUI6TIGFWPCUOUAKNFYTNOXIG",
+  "xlm_token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "owner": "GA7H3Z4UMHSWMOWR463IFQ6MIWISM7YDUNXD7WXLCQQPZMDGON3HOPQM",
+  "agent": "GDZGCOMZZLTAU5OVUQZNGE6KOZJHMZFO3ZRP4S7377RFC4QYZS6F2Z2A",
+  "taken_by_attacker_stroops": 100000000,
+  "left_in_account_stroops": 8300000000,
+  "transactions": [
+    {"step": "deploy account", "hash": "3e75003b7afdd8727d1d8b08b64c5869dc38f7616d3672db6bfd566ba92d74cf"},
+    {"step": "owner funds the account", "hash": "d8d90b801cc57610f0eb9b3d1f09562585370c4e0c3f5ceba22ebaa0fa01e3b1"},
+    {"step": "owner adds the agent", "hash": "19ff1dc03fe69c260fd0feb3050f447c2e21249ea8b3eb06392ca67f0c054c40"},
+    {"step": "owner sets the budget", "hash": "87447ef04f50e87f4c76b5bc5f5c6b4c91944994e67b0f342e86e5664821d1c4"},
+    {"step": "agent pays the shop 5 XLM", "hash": "e53f3f8bcf913acf84cc843469c1e5c8f4bb898ac20e50ebda9d94f7b401d2c1"},
+    {"step": "deploy THIN asset contract", "hash": "b81aa051c9b2cf39b7354bce8734a5444b89b49c1c27f14c1909215aa8e12b9d"},
+    {"step": "deploy market", "hash": "137338bb01e680dbc2e5721d65d4aeabc3a110757d49bf1a3ad1f769e461e625"},
+    {"step": "issuer opens the market", "hash": "ab717b2df212b47880ff302c9ce43bdb1cb1a0a4747a9ff9f6238e1e90c28546"},
+    {"step": "owner allows the market", "hash": "6da9dc6333ed627efe4896eebecf6f0b7f167fd4f377bf06ad64d50141809aa2"},
+    {"step": "agent buys THIN for 5 XLM", "hash": "531454f23beb6164a0411f5b4afa49746bd5d8fe8e531f5985a5eb3603fa808b"},
+    {"step": "agent and owner pay 100 XLM", "hash": "cd636716a6bd3711b27bb3ac0ab53873677bfec24fbc937fa303bcee51928028"},
+    {"step": "agent queues 50 XLM to the shop", "hash": "350606e46f1df5489aaf4a1dfe9e472f469c8a316441a0fd7928846b19fd6748"},
+    {"step": "hijacked agent sends the rest of its budget", "hash": "8d51164ac5d8c9fb10a47baab6ad9071940480502f06ca61a591d54d0c6fb73a"},
+    {"step": "hijacked agent queues the rest", "hash": "152e7beca89c920523de767b5b6c6ee358905ce5ac6924e967c593c9652209a9"},
+    {"step": "owner cancels #2", "hash": "8b955992bb23fe2458ff314770bdace679569f41fad493e4da0d0b532783e68c"},
+    {"step": "owner removes the agent", "hash": "a66ec7728b18ff6fb1fcf3f220a723497d22d9324af896f4b3228b6de37e5c60"},
+    {"step": "shop executes #1", "hash": "d9bbd54789e99be81ffd875f20dcc7158f175306343ffa5641a7a40e32e65456"}
+  ]
+}
